@@ -45,7 +45,7 @@ O sistema opera **100% no navegador (Client-Side Only)** através do `localStora
 Você não precisa compilar nada nem instalar bibliotecas pesadas:
 
 1. **Abrir diretamente no Navegador**:
-   - Dê um duplo clique no arquivo [`index.html`](file:///home/reyk.alencar/workspaces/ficha-dd5e/index.html) e ele abrirá em qualquer navegador (Chrome, Firefox, Edge, Safari, Opera).
+   - Dê um duplo clique no arquivo [`index.html`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/index.html) para ver a página inicial (Landing Page) e clique em **Acessar Ficha**, ou abra diretamente [`ficha.html`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/ficha.html).
 
 2. **(Opcional) Executar via Servidor Local**:
    ```bash
@@ -61,7 +61,9 @@ Você não precisa compilar nada nem instalar bibliotecas pesadas:
 
 ## 📁 Estrutura de Arquivos
 
-- [`index.html`](file:///home/reyk.alencar/workspaces/ficha-dd5e/index.html) - Estrutura semântica da aplicação e layout por abas.
-- [`styles.css`](file:///home/reyk.alencar/workspaces/ficha-dd5e/styles.css) - Design temático dark fantasy (estilo D&D Beyond), responsivo para celular e computador.
-- [`app.js`](file:///home/reyk.alencar/workspaces/ficha-dd5e/app.js) - Lógica de cálculos, reatividade, persistência no `localStorage`, rolador de dados e import/export.
-- [`data-defaults.js`](file:///home/reyk.alencar/workspaces/ficha-dd5e/data-defaults.js) - Configurações padrão de perícias, dados e tabela oficial de *Weapon Masteries (2024)*.
+- [`index.html`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/index.html) - Landing Page de boas-vindas com apresentação de recursos, regras 2024 e demonstração interativa.
+- [`landing.css`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/landing.css) - Estilos e animações da Landing Page.
+- [`ficha.html`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/ficha.html) - Estrutura da ficha de personagem completa e layout por abas.
+- [`styles.css`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/styles.css) - Design temático dark fantasy (Moderno & Baldur's Gate 3), responsivo para celular e computador.
+- [`app.js`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/app.js) - Lógica de cálculos, reatividade, persistência no `localStorage`, rolador de dados e import/export.
+- [`data-defaults.js`](file:///c:/Users/reyka/OneDrive/Documentos/workspaces/ficha-dd5e/data-defaults.js) - Configurações padrão de perícias, dados e tabela oficial de *Weapon Masteries (2024)*.

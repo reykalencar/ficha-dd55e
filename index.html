@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grimório 2024 - Sistema Web de Fichas D&D 5.5e</title>
+  <meta name="description" content="Sistema web moderno, responsivo e offline para fichas de RPG Dungeons & Dragons 2024 (5.5e). Cálculos automáticos, maestrias de armas e rolador de dados.">
+  
+  <!-- Google Fonts: Cinzel & Marcellus -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
+  
+  <link rel="stylesheet" href="landing.css">
+</head>
+<body>
+
+  <!-- Barra de Navegação Simples -->
+  <header class="navbar">
+    <a href="index.html" class="logo-area">
+      <div class="logo-icon">🐉</div>
+      <div>
+        <div class="logo-title">GRIMÓRIO 5.5e</div>
+        <span class="version-badge">D&D Versão 2024</span>
+      </div>
+    </a>
+
+    <div class="nav-actions">
+      <a href="ficha.html" class="btn btn-primary" title="Criar Minha Ficha">
+        ⚔️ Criar Minha Ficha Agora
+      </a>
+    </div>
+  </header>
+
+  <!-- Container Principal -->
+  <main class="landing-container">
+
+    <!-- Hero Section (Parte Inicial Completa) -->
+    <section class="hero-section">
+      <div class="hero-content">
+        <div class="hero-pill">
+          ✨ Regras Oficiais D&D 2024 (5.5e) Integradas
+        </div>
+
+        <h1 class="hero-title">
+          O Grimório definitivo para suas <span>fichas de RPG</span>.
+        </h1>
+
+        <p class="hero-description">
+          Gerencie seus aventureiros, role dados, consulte <strong>Maestrias de Armas</strong> e automatize atributos e magias diretamente no navegador. 100% offline, ágil e sem necessidade de cadastro.
+        </p>
+
+        <div class="hero-buttons">
+          <a href="ficha.html" class="btn btn-primary btn-lg">
+            ⚔️ Criar Minha Ficha Agora
+          </a>
+        </div>
+
+        <div class="hero-highlights">
+          <div class="highlight-item">
+            <span class="icon">✓</span> 100% Gratuito & Sem Login
+          </div>
+          <div class="highlight-item">
+            <span class="icon">✓</span> Salvo Localmente (Offline)
+          </div>
+          <div class="highlight-item">
+            <span class="icon">✓</span> Backup e Importação JSON
+          </div>
+          <div class="highlight-item">
+            <span class="icon">✓</span> Celular & Computador
+          </div>
+        </div>
+      </div>
+
+      <!-- Mockup Interativo da Ficha -->
+      <div class="mockup-wrapper">
+        <div class="mockup-glow"></div>
+        <div class="hero-mockup-card">
+          <div class="mockup-header">
+            <div>
+              <div class="mockup-name">Varis Galanodel</div>
+              <div class="mockup-meta">Humano • Guerreiro (Campeão) Nv 3</div>
+            </div>
+            <span class="version-badge" style="border-color: var(--emerald-primary); color: var(--emerald-primary); background: rgba(16, 185, 129, 0.1);">
+              ⭐ Inspiração Ativa
+            </span>
+          </div>
+
+          <!-- Barra de Vida -->
+          <div class="mockup-hp-bar">
+            <div class="mockup-hp-labels">
+              <span>Pontos de Vida</span>
+              <span style="color: var(--emerald-primary);">28 / 28 PV</span>
+            </div>
+            <div class="mockup-hp-track">
+              <div class="mockup-hp-fill"></div>
+            </div>
+          </div>
+
+          <!-- Mini Grid de Atributos -->
+          <div class="mockup-attributes-grid">
+            <div class="mockup-attr-box">
+              <div class="mockup-attr-label">FORÇA</div>
+              <div class="mockup-attr-mod">+3</div>
+              <div class="mockup-attr-score">Pontos: 16</div>
+            </div>
+            <div class="mockup-attr-box">
+              <div class="mockup-attr-label">DESTREZA</div>
+              <div class="mockup-attr-mod">+2</div>
+              <div class="mockup-attr-score">Pontos: 14</div>
+            </div>
+            <div class="mockup-attr-box">
+              <div class="mockup-attr-label">CONSTITUIÇÃO</div>
+              <div class="mockup-attr-mod">+2</div>
+              <div class="mockup-attr-score">Pontos: 14</div>
+            </div>
+            <div class="mockup-attr-box">
+              <div class="mockup-attr-label">INTELIGÊNCIA</div>
+              <div class="mockup-attr-mod">+0</div>
+              <div class="mockup-attr-score">Pontos: 10</div>
+            </div>
+            <div class="mockup-attr-box">
+              <div class="mockup-attr-label">SABEDORIA</div>
+              <div class="mockup-attr-mod">+1</div>
+              <div class="mockup-attr-score">Pontos: 12</div>
+            </div>
+            <div class="mockup-attr-box">
+              <div class="mockup-attr-label">CARISMA</div>
+              <div class="mockup-attr-mod">-1</div>
+              <div class="mockup-attr-score">Pontos: 8</div>
+            </div>
+          </div>
+
+          <!-- Arma com Maestria 2024 -->
+          <div class="mockup-weapon-item">
+            <div class="mockup-weapon-top">
+              <span class="mockup-weapon-name">🗡️ Espada Longa (+5)</span>
+              <span class="mockup-mastery-tag">Cleave (Fender)</span>
+            </div>
+            <div style="font-size: 11px; color: var(--text-muted);">
+              Dano: <strong>1d8+3</strong> cortante • Se acertar, ataca inimigo adjacente a 1,5m!
+            </div>
+          </div>
+
+          <!-- Interação com Dado de Teste -->
+          <div class="mockup-interactive-dice">
+            <span style="font-size: 12px; color: var(--text-muted);">Teste o rolador na demonstração:</span>
+            <button id="btn-demo-roll" class="dice-test-btn">🎲 Rolar d20 (+5)</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé Simples -->
+  <footer class="footer">
+    <div class="landing-container footer-content">
+      <div>
+        <div style="font-weight: 700; color: var(--gold-primary); margin-bottom: 4px;">🐉 Grimório 2024 - D&D 5.5e</div>
+        <p>Software livre e independente criado para a comunidade de RPG. D&D e Wizards of the Coast são marcas registradas de suas respectivas detentoras.</p>
+      </div>
+
+      <div class="footer-links">
+        <a href="ficha.html" class="btn btn-secondary" style="padding: 6px 14px; font-size: 13px;">
+          ⚔️ Acessar Ficha
+        </a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Script Interativo da Demonstração -->
+  <script>
+    // Rolagem interativa do card de demonstração
+    const btnDemoRoll = document.getElementById('btn-demo-roll');
+    if (btnDemoRoll) {
+      btnDemoRoll.addEventListener('click', () => {
+        const roll = Math.floor(Math.random() * 20) + 1;
+        const bonus = 5;
+        const total = roll + bonus;
+
+        // Remover toast anterior se houver
+        const oldToast = document.querySelector('.landing-toast');
+        if (oldToast) oldToast.remove();
+
+        const toast = document.createElement('div');
+        toast.className = 'landing-toast';
+        
+        let msg = `🎲 <strong>Ataque com Espada Longa:</strong> ${total} (Dado: [${roll}] + ${bonus})`;
+        if (roll === 20) {
+          msg = `🌟 <strong>20 NATURAL! ACERTO CRÍTICO!</strong> Total: ${total} (Dado: [20] + ${bonus})`;
+          toast.style.borderColor = 'var(--gold-primary)';
+          toast.style.background = '#271f0c';
+        } else if (roll === 1) {
+          msg = `💀 <strong>1 NATURAL! FALHA CRÍTICA!</strong> Total: ${total} (Dado: [1] + ${bonus})`;
+          toast.style.borderColor = 'var(--crimson-primary)';
+          toast.style.borderLeftColor = 'var(--crimson-primary)';
+          toast.style.background = '#290f14';
+        }
+
+        toast.innerHTML = msg;
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+          toast.style.opacity = '0';
+          toast.style.transition = 'opacity 0.4s ease';
+          setTimeout(() => toast.remove(), 400);
+        }, 3200);
+      });
+    }
+  </script>
+</body>
+</html>

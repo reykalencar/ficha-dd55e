@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Grimório 2024 - Ficha de RPG D&D 5.5e</title>
+  <!-- Google Fonts para Tema Baldur's Gate 3 & Moderno -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700;800;900&family=Marcellus&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- Barra Superior -->
+  <header class="app-header">
+    <a href="index.html" class="logo-area" style="text-decoration: none; color: inherit;" title="Voltar para a Página Inicial">
+      <div class="logo-icon">🐉</div>
+      <div>
+        <div class="logo-title">GRIMÓRIO 5.5e</div>
+        <span class="version-badge">D&D Versão 2024</span>
+      </div>
+    </a>
+
+    <div class="header-actions">
+      <a href="index.html" class="btn btn-secondary" title="Página Inicial" style="text-decoration: none;">
+        🏠 Início
+      </a>
+      <!-- Seletor de Tema Ajustável -->
+      <div class="theme-select-wrapper">
+        <label for="theme-selector" class="theme-label">TEMA:</label>
+        <select id="theme-selector" class="theme-selector" title="Alternar Design System">
+          <option value="modern">⚔️ Moderno (Grimório)</option>
+          <option value="bg3">👑 Baldur's Gate 3</option>
+        </select>
+      </div>
+
+      <!-- Seletor de Fichas -->
+      <select id="char-selector" class="char-selector" title="Selecionar Personagem"></select>
+
+      <button id="btn-new-char" class="btn btn-secondary" title="Criar Nova Ficha">
+        ➕ Nova Ficha
+      </button>
+
+      <button id="btn-duplicate-char" class="btn btn-secondary" title="Duplicar Ficha Atual">
+        📋 Duplicar
+      </button>
+
+      <button id="btn-export-menu" class="btn btn-secondary" title="Exportar Ficha ou Backup">
+        💾 Exportar
+      </button>
+
+      <button id="btn-import-trigger" class="btn btn-secondary" title="Importar Ficha JSON">
+        📥 Importar
+      </button>
+      <input type="file" id="import-file-input" accept=".json" style="display: none;">
+
+      <button id="btn-delete-char" class="btn btn-danger btn-icon" title="Excluir Ficha Atual">
+        🗑️
+      </button>
+
+      <span id="save-status" class="save-status">
+        ✓ Salvo localmente
+      </span>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="main-container">
+
+    <!-- Card de Cabeçalho do Personagem (2024 Rules) -->
+    <section class="hero-card">
+      <div class="hero-main-inputs">
+        <div class="input-group">
+          <label class="input-label">Nome do Personagem</label>
+          <input type="text" id="char-name" class="input-field" placeholder="Ex: Varis Galanodel">
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Espécie (Species 2024)</label>
+          <input type="text" id="char-species" class="input-field" placeholder="Ex: Humano, Elfo, Tiefling">
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Classe & Nível</label>
+          <div style="display: flex; gap: 6px;">
+            <input type="text" id="char-class" class="input-field" placeholder="Classe (ex: Ladino)" style="flex: 2;">
+            <input type="number" id="char-level" class="input-field" value="1" min="1" max="20" style="flex: 1;" title="Nível">
+          </div>
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Subclasse</label>
+          <input type="text" id="char-subclass" class="input-field" placeholder="Ex: Assassino, Campeão">
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Antecedente (Background 2024)</label>
+          <input type="text" id="char-background" class="input-field" placeholder="Ex: Acólito, Soldado, Artesão">
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Talento de Origem (Origin Feat)</label>
+          <input type="text" id="char-origin-feat" class="input-field" placeholder="Ex: Alerta, Resistente, Sortudo">
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Alinhamento</label>
+          <input type="text" id="char-alignment" class="input-field" placeholder="Ex: Neutro e Bom">
+        </div>
+
+        <div class="input-group">
+          <label class="input-label">Pontos de Experiência (XP)</label>
+          <input type="number" id="char-exp" class="input-field" value="0">
+        </div>
+      </div>
+
+      <!-- Painel de Badges Principais -->
+      <div class="hero-badges-panel">
+        <div class="stat-badge highlight" title="Bônus de Proficiência (Calculado automaticamente pelo Nível)">
+          <span id="badge-proficiency" class="stat-badge-val">+2</span>
+          <span class="stat-badge-lbl">Bônus Prof.</span>
+        </div>
+
+        <div class="stat-badge" title="Classe de Armadura">
+          <input type="number" id="char-ac" class="hp-input" style="font-size: 20px; font-weight:800; color:var(--gold-primary);" value="15">
+          <span class="stat-badge-lbl">Classe Armadura</span>
+        </div>
+
+        <div class="stat-badge" title="Iniciativa (Modificador de Destreza ou Personalizado)">
+          <button id="btn-roll-initiative" class="stat-badge-val" style="background:none; border:none; cursor:pointer;" title="Clique para rolar Iniciativa!">+2</button>
+          <span class="stat-badge-lbl">Iniciativa 🎲</span>
+        </div>
+
+        <div class="stat-badge" title="Deslocamento">
+          <input type="text" id="char-speed" class="input-field" style="text-align:center; padding: 4px; font-weight:700;" value="9m (30ft)">
+          <span class="stat-badge-lbl">Deslocamento</span>
+        </div>
+
+        <div class="stat-badge" title="Percepção Passiva (10 + Sabedoria + Proficiência)">
+          <span id="badge-passive-perception" class="stat-badge-val">12</span>
+          <span class="stat-badge-lbl">Percepção Pass.</span>
+        </div>
+
+        <!-- Inspiração Heroica (Novidade D&D 2024) -->
+        <div id="heroic-inspiration-card" class="heroic-inspiration-toggle" title="Clique para alternar Inspiração Heroica">
+          <span class="inspiration-star">⭐</span>
+          <span style="font-size: 12px; font-weight: 700;">Inspiração Heroica (2024)</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Navegação por Abas -->
+    <nav class="tabs-nav">
+      <button class="tab-btn active" data-tab="tab-combat">🗡️ Combate & Atributos</button>
+      <button class="tab-btn" data-tab="tab-spells">✨ Magias (Grimório)</button>
+      <button class="tab-btn" data-tab="tab-features">🛡️ Habilidades & Talentos</button>
+      <button class="tab-btn" data-tab="tab-inventory">🎒 Equipamento & Tesouros</button>
+      <button class="tab-btn" data-tab="tab-notes">📜 Perfil & Notas</button>
+    </nav>
+
+    <!-- ABA 1: COMBATE & ATRIBUTOS -->
+    <div id="tab-combat" class="tab-content active">
+      <div class="combat-grid">
+        
+        <!-- Coluna Esquerda: Atributos com Drawer de Perícias Integrado -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Atributos & Perícias</span>
+              <div style="display: flex; gap: 6px;">
+                <button id="btn-toggle-all-drawers" class="btn btn-secondary" style="padding: 2px 8px; font-size: 11px;" title="Abrir ou fechar todos os Drawers">
+                  ▾ Abrir Todas
+                </button>
+              </div>
+            </div>
+            <div class="attributes-list" id="attributes-container">
+              <!-- Gerado dinamicamente via JS com Drawers integrados -->
+            </div>
+          </div>
+
+          <!-- Nível de Exaustão (Regra 2024) -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Exaustão (D&D 2024)</span>
+              <span id="exhaustion-penalty-text" style="font-size: 11px; color: var(--crimson-primary);">Nível 0</span>
+            </div>
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <span style="font-size: 12px; color: var(--text-muted);">Penalidade em d20 (-2x Nível)</span>
+              <select id="char-exhaustion" class="input-field" style="width: 80px;">
+                <option value="0">0 (Normal)</option>
+                <option value="1">Nível 1 (-2)</option>
+                <option value="2">Nível 2 (-4)</option>
+                <option value="3">Nível 3 (-6)</option>
+                <option value="4">Nível 4 (-8)</option>
+                <option value="5">Nível 5 (-10)</option>
+                <option value="6">Nível 6 (Morte)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Direita: Vitalidade, Sobrevivência, Ataques & Weapon Masteries -->
+        <div>
+          <!-- Cartão de Pontos de Vida -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Pontos de Vida & Vitalidade</span>
+              <div style="display: flex; gap: 6px;">
+                <button id="btn-short-rest" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">Descanso Curto</button>
+                <button id="btn-long-rest" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px; border-color: var(--emerald-primary);">Descanso Longo 🌙</button>
+              </div>
+            </div>
+
+            <!-- Barra de Vida Visual Dinâmica (Estilo Baldur's Gate 3) -->
+            <div class="hp-visual-bar-wrapper">
+              <div class="hp-bar-track">
+                <div id="hp-bar-fill" class="hp-bar-fill" style="width: 100%;"></div>
+                <div id="hp-bar-temp" class="hp-bar-temp" style="width: 0%;"></div>
+              </div>
+              <div class="hp-bar-overlay">
+                <span id="hp-bar-label" class="hp-bar-label">12 / 12 PV</span>
+              </div>
+            </div>
+
+            <!-- Controles Rápidos de Dano / Cura (Típicos de VTT e BG3) -->
+            <div class="hp-quick-buttons">
+              <button class="btn-hp-quick dmg" data-hp-mod="-5" title="Receber 5 de dano">-5</button>
+              <button class="btn-hp-quick dmg" data-hp-mod="-1" title="Receber 1 de dano">-1</button>
+              <button class="btn-hp-quick heal" data-hp-mod="+1" title="Curar 1 PV">+1</button>
+              <button class="btn-hp-quick heal" data-hp-mod="+5" title="Curar 5 PV">+5</button>
+            </div>
+
+            <div class="hp-tracker">
+              <div class="hp-box current">
+                <label class="input-label" style="color: var(--emerald-primary);">PV Atuais</label>
+                <input type="number" id="hp-current" class="hp-input" value="12">
+              </div>
+
+              <div class="hp-box">
+                <label class="input-label">PV Máximos</label>
+                <input type="number" id="hp-max" class="hp-input" value="12">
+              </div>
+
+              <div class="hp-box temp">
+                <label class="input-label" style="color: var(--cyan-primary);">PV Temporários</label>
+                <input type="number" id="hp-temp" class="hp-input" value="0">
+              </div>
+            </div>
+
+            <!-- Dados de Vida e Salvaguarda contra Morte -->
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+              <div class="death-saves-box">
+                <span class="input-label">Dados de Vida</span>
+                <div style="display: flex; gap: 8px; align-items: center;">
+                  <input type="text" id="hd-total" class="input-field" placeholder="Ex: 1d10" value="1d10" style="flex:1;">
+                  <span style="font-size: 12px; color: var(--text-muted);">Gastos:</span>
+                  <input type="number" id="hd-used" class="input-field" value="0" min="0" style="width: 50px;">
+                  <button id="btn-roll-hd" class="btn btn-secondary btn-icon" title="Rolar Dado de Vida">🎲</button>
+                </div>
+              </div>
+
+              <div class="death-saves-box">
+                <div class="death-save-row">
+                  <span style="color: var(--emerald-primary); font-weight:700;">Sucessos</span>
+                  <div class="death-bubbles success">
+                    <input type="checkbox" id="death-s-1">
+                    <input type="checkbox" id="death-s-2">
+                    <input type="checkbox" id="death-s-3">
+                  </div>
+                </div>
+                <div class="death-save-row">
+                  <span style="color: var(--crimson-primary); font-weight:700;">Falhas</span>
+                  <div class="death-bubbles">
+                    <input type="checkbox" id="death-f-1">
+                    <input type="checkbox" id="death-f-2">
+                    <input type="checkbox" id="death-f-3">
+                  </div>
+                </div>
+                <button id="btn-roll-death-save" class="btn btn-secondary" style="padding: 2px 6px; font-size: 10px; margin-top: 4px;">
+                  🎲 Rolar Salvaguarda de Morte
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Ataques & Maestrias de Armas (Weapon Masteries 2024) -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Ataques & Maestrias de Armas (2024)</span>
+              <button id="btn-add-attack" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">+ Adicionar Arma</button>
+            </div>
+            
+            <div id="attacks-list-container">
+              <!-- Gerado dinamicamente via JS -->
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- ABA 2: MAGIAS & GRIMÓRIO -->
+    <div id="tab-spells" class="tab-content">
+      <div class="spells-grid">
+        <!-- Coluna Configuração de Magia & Slots -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Conjuração</span>
+            </div>
+            <div class="input-group" style="margin-bottom: 12px;">
+              <label class="input-label">Habilidade Chave</label>
+              <select id="spell-ability-select" class="input-field">
+                <option value="int">Inteligência (Mago, Artífice)</option>
+                <option value="wis">Sabedoria (Clérigo, Druida, Patrulheiro)</option>
+                <option value="cha">Carisma (Bardo, Bruxo, Feiticeiro, Paladino)</option>
+                <option value="str">Força</option>
+                <option value="dex">Destreza</option>
+                <option value="con">Constituição</option>
+              </select>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px;">
+              <div class="stat-badge highlight">
+                <span id="spell-save-dc" class="stat-badge-val">13</span>
+                <span class="stat-badge-lbl">CD de Salvaguarda</span>
+              </div>
+              <div class="stat-badge highlight">
+                <span id="spell-attack-bonus" class="stat-badge-val">+5</span>
+                <span class="stat-badge-lbl">Bônus de Ataque</span>
+              </div>
+            </div>
+
+            <div class="card-header">
+              <span class="card-title" style="font-size: 13px;">Espaços de Magia (Slots)</span>
+              <button id="btn-reset-spell-slots" class="btn btn-secondary" style="font-size: 10px; padding: 2px 6px;">Recarregar</button>
+            </div>
+            <div id="spell-slots-container">
+              <!-- Gerado dinamicamente via JS (Círculos 1 a 9) -->
+            </div>
+          </div>
+        </div>
+
+        <!-- Coluna Lista de Magias -->
+        <div>
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Magias Conhecidas / Preparadas</span>
+              <button id="btn-add-spell" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">+ Nova Magia</button>
+            </div>
+
+            <div style="margin-bottom: 12px; display: flex; gap: 8px;">
+              <select id="spell-filter-level" class="input-field" style="width: auto;">
+                <option value="all">Todos os Círculos</option>
+                <option value="0">Truques (0)</option>
+                <option value="1">1º Círculo</option>
+                <option value="2">2º Círculo</option>
+                <option value="3">3º Círculo</option>
+                <option value="4">4º Círculo</option>
+                <option value="5">5º Círculo</option>
+                <option value="6">6º Círculo</option>
+                <option value="7">7º Círculo</option>
+                <option value="8">8º Círculo</option>
+                <option value="9">9º Círculo</option>
+              </select>
+            </div>
+
+            <div id="spells-list-container">
+              <!-- Lista de Magias gerada via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 3: HABILIDADES & TALENTOS -->
+    <div id="tab-features" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Características de Classe, Espécie e Talentos</span>
+          <button id="btn-add-feature" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">+ Adicionar Característica</button>
+        </div>
+        <div id="features-list-container">
+          <!-- Lista de Características e Feats -->
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Outras Proficiências & Idiomas</span>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px;">
+          <div class="input-group">
+            <label class="input-label">Armaduras</label>
+            <input type="text" id="prof-armor" class="input-field" placeholder="Ex: Leves, Médias, Escudos">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Armas</label>
+            <input type="text" id="prof-weapons" class="input-field" placeholder="Ex: Simples, Marciais">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Ferramentas (Tools 2024)</label>
+            <input type="text" id="prof-tools" class="input-field" placeholder="Ex: Ferramentas de Ladrão, Alquimia">
+          </div>
+          <div class="input-group">
+            <label class="input-label">Idiomas</label>
+            <input type="text" id="prof-languages" class="input-field" placeholder="Ex: Comum, Dracônico">
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 4: EQUIPAMENTO & TESOUROS -->
+    <div id="tab-inventory" class="tab-content">
+      <div style="display: grid; grid-template-columns: 280px 1fr; gap: 20px;">
+        <div>
+          <!-- Riquezas -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Moedas & Riquezas</span>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:#b45309;">PC (Cobre)</span>
+                <input type="number" id="coin-cp" class="input-field" style="width: 100px; text-align:right;" value="0">
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:#94a3b8;">PP (Prata)</span>
+                <input type="number" id="coin-sp" class="input-field" style="width: 100px; text-align:right;" value="0">
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:#38bdf8;">PE (Electro)</span>
+                <input type="number" id="coin-ep" class="input-field" style="width: 100px; text-align:right;" value="0">
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:#f59e0b;">PO (Ouro)</span>
+                <input type="number" id="coin-gp" class="input-field" style="width: 100px; text-align:right;" value="15">
+              </div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-weight:700; color:#e2e8f0;">PL (Platina)</span>
+                <input type="number" id="coin-pp" class="input-field" style="width: 100px; text-align:right;" value="0">
+              </div>
+            </div>
+          </div>
+
+          <!-- Sintonização (Attunement) -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Sintonização (3 máx)</span>
+            </div>
+            <div id="attunement-container" style="display: flex; flex-direction: column; gap: 8px;">
+              <!-- 3 slots -->
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <!-- Lista de Itens -->
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Inventário de Itens</span>
+              <button id="btn-add-item" class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;">+ Adicionar Item</button>
+            </div>
+            <div id="inventory-list-container">
+              <!-- Gerado via JS -->
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ABA 5: PERFIL & NOTAS -->
+    <div id="tab-notes" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <span class="card-title">Interpretação & Personalidade</span>
+        </div>
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+          <div class="input-group">
+            <label class="input-label">Traços de Personalidade</label>
+            <textarea id="note-personality" class="input-field" rows="3"></textarea>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Ideais</label>
+            <textarea id="note-ideals" class="input-field" rows="3"></textarea>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Vínculos</label>
+            <textarea id="note-bonds" class="input-field" rows="3"></textarea>
+          </div>
+          <div class="input-group">
+            <label class="input-label">Defeitos / Fraquezas</label>
+            <textarea id="note-flaws" class="input-field" rows="3"></textarea>
+          </div>
+          <div class="input-group full-width">
+            <label class="input-label">Aparência & Características Físicas</label>
+            <textarea id="note-appearance" class="input-field" rows="2"></textarea>
+          </div>
+          <div class="input-group full-width">
+            <label class="input-label">Histórico & Anotações Gerais da Campanha</label>
+            <textarea id="note-general" class="input-field" rows="6"></textarea>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Barra de Rolagem Rápida de Dados -->
+  <aside class="dice-roller-bar">
+    <span style="font-size: 12px; font-weight:700; color:var(--text-muted); margin-right:4px;">Dados:</span>
+    <button class="dice-btn" data-die="4">d4</button>
+    <button class="dice-btn" data-die="6">d6</button>
+    <button class="dice-btn" data-die="8">d8</button>
+    <button class="dice-btn" data-die="10">d10</button>
+    <button class="dice-btn" data-die="12">d12</button>
+    <button class="dice-btn d20" data-die="20">d20</button>
+    <button class="dice-btn" data-die="100">d100</button>
+  </aside>
+
+  <!-- Modal de Exportação -->
+  <div id="export-modal" class="modal-backdrop hidden">
+    <div class="modal-card">
+      <div class="card-header">
+        <span class="card-title">💾 Exportar Ficha / Backup</span>
+        <button id="btn-close-export-modal" class="btn btn-secondary btn-icon">✕</button>
+      </div>
+      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
+        Todos os dados são salvos automaticamente no navegador. Você pode baixar os arquivos JSON para guardar em seu computador ou transferir para outro dispositivo:
+      </p>
+      
+      <div style="display: flex; flex-direction: column; gap: 12px;">
+        <button id="btn-export-current" class="btn btn-primary" style="justify-content: center; padding: 12px;">
+          📄 Baixar Ficha Atual (.json)
+        </button>
+        <button id="btn-export-all" class="btn btn-secondary" style="justify-content: center; padding: 12px;">
+          📦 Baixar Todas as Fichas (Backup Completo .json)
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="app.js"></script>
+</body>
+</html>
