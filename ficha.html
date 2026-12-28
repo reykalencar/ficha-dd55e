@@ -519,22 +519,60 @@
     <button class="dice-btn" data-die="100">d100</button>
   </aside>
 
-  <!-- Modal de Exportação -->
+  <!-- Modal de Exportação / Compartilhamento -->
   <div id="export-modal" class="modal-backdrop hidden">
     <div class="modal-card">
       <div class="card-header">
-        <span class="card-title">💾 Exportar Ficha / Backup</span>
+        <span class="card-title">💾 Compartilhar / Exportar Ficha</span>
         <button id="btn-close-export-modal" class="btn btn-secondary btn-icon">✕</button>
       </div>
-      <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-        Todos os dados são salvos automaticamente no navegador. Você pode baixar os arquivos JSON para guardar em seu computador ou transferir para outro dispositivo:
+
+      <!-- Compartilhar via Link Curto (Supabase) -->
+      <div style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.12));">
+        <p style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">
+          🔗 Compartilhar via Link Curto
+        </p>
+        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+          Gere um link curto e fácil de digitar (ex.: <code>baku7m</code>) com uma cópia da ficha atual salva na nuvem.
+        </p>
+        <button id="btn-share-cloud" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 10px;">
+          ☁️ Gerar Link Curto
+        </button>
+        <div id="share-result-box" class="hidden" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
+          <input type="text" id="share-link-output" class="input-field" readonly style="font-family: monospace; font-size: 13px; text-align: center;">
+          <div style="display: flex; gap: 8px;">
+            <button id="btn-copy-share-link" class="btn btn-secondary" style="flex: 1; justify-content: center; font-size: 12px;">
+              📋 Copiar Link
+            </button>
+            <button id="btn-copy-share-code" class="btn btn-secondary" style="flex: 1; justify-content: center; font-size: 12px;">
+              🔤 Copiar Código
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Abrir Ficha por Código -->
+      <div style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.12));">
+        <p style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">
+          🔎 Importar por Código Curto
+        </p>
+        <div style="display: flex; gap: 8px;">
+          <input type="text" id="import-code-input" class="input-field" placeholder="Ex.: baku7m" maxlength="12" style="flex: 1; font-family: monospace; text-transform: lowercase;">
+          <button id="btn-import-code" class="btn btn-secondary">
+            Carregar
+          </button>
+        </div>
+      </div>
+
+      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
+        Ou baixe os arquivos JSON localmente:
       </p>
       
-      <div style="display: flex; flex-direction: column; gap: 12px;">
-        <button id="btn-export-current" class="btn btn-primary" style="justify-content: center; padding: 12px;">
+      <div style="display: flex; flex-direction: column; gap: 10px;">
+        <button id="btn-export-current" class="btn btn-secondary" style="justify-content: center; padding: 10px;">
           📄 Baixar Ficha Atual (.json)
         </button>
-        <button id="btn-export-all" class="btn btn-secondary" style="justify-content: center; padding: 12px;">
+        <button id="btn-export-all" class="btn btn-secondary" style="justify-content: center; padding: 10px;">
           📦 Baixar Todas as Fichas (Backup Completo .json)
         </button>
       </div>

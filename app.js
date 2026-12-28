@@ -1,4 +1,5 @@
 import { SKILLS_CONFIG, WEAPON_MASTERIES, SPELL_LEVELS, createNewCharacter } from './data-defaults.js';
+import { shareSheetToCloud, fetchSharedSheet } from './supabase-config.js';
 
 const STORAGE_KEY = 'dd5e_characters_v2024';
 const ACTIVE_CHAR_KEY = 'dd5e_active_id';
@@ -27,6 +28,7 @@ function initApp() {
   loadFromStorage();
   setupEventListeners();
   renderAll();
+  checkSharedCodeInUrl();
 }
 
 function initTheme() {
@@ -1342,10 +1344,65 @@ function downloadJson(data, filename) {
   URL.revokeObjectURL(url);
 }
 
+function importSingleCharacterData(rawChar, sourceLabel = 'Importada') {
+  if (!rawChar || !rawChar.attributes) {
+    throw new Error('Formato de ficha inválido.');
+  }
+  const imported = JSON.parse(JSON.stringify(rawChar));
+  imported.id = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+  characters.push(imported);
+  currentChar = imported;
+  saveToStorage();
+  renderAll();
+  showToast(`Ficha "${imported.name || sourceLabel}" carregada com sucesso!`, 'crit');
+}
+
+function getSharedCodeFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  const queryCode = params.get('s');
+  if (queryCode) return queryCode;
+
+  const pathMatch = window.location.pathname.match(/\/s\/([a-z0-9]{4,12})\/?$/i);
+  if (pathMatch) return pathMatch[1];
+
+  return null;
+}
+
+async function loadSharedCode(code, { cleanUrl = false } = {}) {
+  try {
+    showToast(`Buscando ficha "${code}"...`, 'info');
+    const row = await fetchSharedSheet(code);
+    importSingleCharacterData(row.payload, row.character_name || 'Compartilhada');
+    if (cleanUrl) {
+      window.history.replaceState({}, document.title, window.location.pathname.startsWith('/s/') ? '/ficha.html' : window.location.pathname);
+    }
+    return true;
+  } catch (err) {
+    console.error('Erro ao carregar ficha compartilhada:', err);
+    showToast(err.message || 'Erro ao carregar ficha compartilhada.', 'error');
+    return false;
+  }
+}
+
+async function checkSharedCodeInUrl() {
+  const code = getSharedCodeFromUrl();
+  if (!code) return;
+  await loadSharedCode(code, { cleanUrl: true });
+}
+
 function setupExportImport() {
   const exportModal = document.getElementById('export-modal');
   const btnExportMenu = document.getElementById('btn-export-menu');
   const btnCloseModal = document.getElementById('btn-close-export-modal');
+  const btnShareCloud = document.getElementById('btn-share-cloud');
+  const shareResultBox = document.getElementById('share-result-box');
+  const shareLinkOutput = document.getElementById('share-link-output');
+  const btnCopyShareLink = document.getElementById('btn-copy-share-link');
+  const btnCopyShareCode = document.getElementById('btn-copy-share-code');
+  const importCodeInput = document.getElementById('import-code-input');
+  const btnImportCode = document.getElementById('btn-import-code');
+
+  let lastGeneratedCode = '';
 
   btnExportMenu.addEventListener('click', () => {
     exportModal.classList.remove('hidden');
@@ -1358,6 +1415,74 @@ function setupExportImport() {
   exportModal.addEventListener('click', (e) => {
     if (e.target === exportModal) exportModal.classList.add('hidden');
   });
+
+  // Gerar Link Curto na nuvem (Supabase)
+  if (btnShareCloud) {
+    btnShareCloud.addEventListener('click', async () => {
+      const originalText = btnShareCloud.textContent;
+      btnShareCloud.disabled = true;
+      btnShareCloud.textContent = '⏳ Gerando link...';
+      try {
+        const { code, url } = await shareSheetToCloud(currentChar);
+        lastGeneratedCode = code;
+        shareLinkOutput.value = url;
+        shareResultBox.classList.remove('hidden');
+        showToast(`Link curto criado: ${code}`, 'crit');
+      } catch (err) {
+        console.error('Erro ao compartilhar ficha:', err);
+        showToast(err.message || 'Erro ao gerar link curto.', 'error');
+      } finally {
+        btnShareCloud.disabled = false;
+        btnShareCloud.textContent = originalText;
+      }
+    });
+  }
+
+  if (btnCopyShareLink) {
+    btnCopyShareLink.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(shareLinkOutput.value);
+        showToast('Link curto copiado!');
+      } catch {
+        shareLinkOutput.select();
+        document.execCommand('copy');
+        showToast('Link curto copiado!');
+      }
+    });
+  }
+
+  if (btnCopyShareCode) {
+    btnCopyShareCode.addEventListener('click', async () => {
+      if (!lastGeneratedCode) return;
+      try {
+        await navigator.clipboard.writeText(lastGeneratedCode);
+        showToast(`Código "${lastGeneratedCode}" copiado!`);
+      } catch {
+        showToast(`Código: ${lastGeneratedCode}`, 'info');
+      }
+    });
+  }
+
+  if (btnImportCode && importCodeInput) {
+    btnImportCode.addEventListener('click', async () => {
+      const code = importCodeInput.value.trim().toLowerCase();
+      if (!code) {
+        showToast('Digite um código curto (ex.: baku7m).', 'error');
+        return;
+      }
+      btnImportCode.disabled = true;
+      const ok = await loadSharedCode(code);
+      btnImportCode.disabled = false;
+      if (ok) {
+        importCodeInput.value = '';
+        exportModal.classList.add('hidden');
+      }
+    });
+
+    importCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') btnImportCode.click();
+    });
+  }
 
   // Exportar Ficha Atual
   document.getElementById('btn-export-current').addEventListener('click', () => {

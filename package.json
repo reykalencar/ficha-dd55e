@@ -1,0 +1,10 @@
+{
+  "name": "ficha-dd55e",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Grimório 2024 - Fichas de RPG D&D 5.5e com compartilhamento via links curtos (Supabase + Vercel Schedules)",
+  "dependencies": {
+    "@vercel/schedules": "latest"
+  }
+}
