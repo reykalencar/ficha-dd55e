@@ -1,5 +1,5 @@
 import { SKILLS_CONFIG, WEAPON_MASTERIES, SPELL_LEVELS, createNewCharacter } from './data-defaults.js';
-import { shareSheetToCloud, fetchSharedSheet } from './supabase-config.js';
+import { shareSheetToCloud, fetchSharedSheet, buildShareUrl } from './supabase-config.js';
 
 const STORAGE_KEY = 'dd5e_characters_v2024';
 const ACTIVE_CHAR_KEY = 'dd5e_active_id';
@@ -101,12 +101,13 @@ function saveToStorage() {
 function flashSaveStatus() {
   const statusEl = document.getElementById('save-status');
   if (statusEl) {
-    statusEl.textContent = '✓ Salvo localmente';
+    const textEl = statusEl.querySelector('.save-text');
+    if (textEl) textEl.textContent = 'Salvo';
     statusEl.style.opacity = '1';
     clearTimeout(window._saveTimer);
     window._saveTimer = setTimeout(() => {
       statusEl.style.opacity = '0.7';
-    }, 2000);
+    }, 1800);
   }
 }
 
@@ -134,6 +135,7 @@ function getProfBonus(level) {
 function renderAll() {
   if (!currentChar) return;
   renderCharSelector();
+  renderShortLinkUI();
   renderHeroStats();
   renderAttributesAndSaves();
   renderSkills();
@@ -738,14 +740,15 @@ function setupEventListeners() {
     }
   });
 
-  // Criar Novo Personagem
+  // Criar Novo Personagem (já gera e salva o link curto automaticamente!)
   document.getElementById('btn-new-char').addEventListener('click', () => {
     const newChar = createNewCharacter();
     characters.push(newChar);
     currentChar = newChar;
     saveToStorage();
     renderAll();
-    showToast('Nova ficha criada com sucesso!');
+    showToast('Nova ficha criada! Gerando link curto...', 'info');
+    autoCreateShortLinkForChar(newChar);
   });
 
   // Duplicar Personagem
@@ -753,11 +756,14 @@ function setupEventListeners() {
     const duplicated = JSON.parse(JSON.stringify(currentChar));
     duplicated.id = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
     duplicated.name = `${currentChar.name} (Cópia)`;
+    delete duplicated.shareCode;
+    delete duplicated.shareUpdatedAt;
     characters.push(duplicated);
     currentChar = duplicated;
     saveToStorage();
     renderAll();
-    showToast(`Ficha duplicada como "${duplicated.name}"!`);
+    showToast(`Ficha duplicada como "${duplicated.name}"! Gerando link curto...`, 'info');
+    autoCreateShortLinkForChar(duplicated);
   });
 
   // Excluir Personagem
@@ -1344,12 +1350,109 @@ function downloadJson(data, filename) {
   URL.revokeObjectURL(url);
 }
 
-function importSingleCharacterData(rawChar, sourceLabel = 'Importada') {
+let _isGeneratingShortLink = false;
+
+async function copyTextSafe(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  }
+}
+
+function renderShortLinkUI() {
+  const pill = document.getElementById('btn-short-link-pill');
+  const pillText = document.getElementById('short-link-pill-text');
+  const badge = document.getElementById('share-status-badge');
+  const resultBox = document.getElementById('share-result-box');
+  const linkOutput = document.getElementById('share-link-output');
+  const codeDisplay = document.getElementById('share-code-display');
+  const primaryBtn = document.getElementById('btn-share-cloud-primary');
+
+  const code = currentChar?.shareCode || '';
+
+  if (pill && pillText) {
+    pill.classList.toggle('is-empty', !code && !_isGeneratingShortLink);
+    pill.classList.toggle('is-loading', _isGeneratingShortLink);
+    if (_isGeneratingShortLink) {
+      pillText.textContent = 'Gerando…';
+      pill.title = 'Salvando link curto na nuvem...';
+    } else if (code) {
+      pillText.textContent = code;
+      pill.title = `Clique para copiar o link curto (${buildShareUrl(code)})`;
+    } else {
+      pillText.textContent = 'Criar link';
+      pill.title = 'Gerar um link curto para esta ficha';
+    }
+  }
+
+  if (badge && resultBox && linkOutput && codeDisplay && primaryBtn) {
+    if (code) {
+      badge.textContent = code;
+      badge.className = 'share-badge share-badge-ready';
+      linkOutput.value = buildShareUrl(code);
+      codeDisplay.textContent = code;
+      resultBox.classList.remove('hidden');
+      primaryBtn.classList.add('hidden');
+    } else {
+      badge.textContent = 'Sem link ainda';
+      badge.className = 'share-badge share-badge-empty';
+      linkOutput.value = '';
+      codeDisplay.textContent = '---';
+      resultBox.classList.add('hidden');
+      primaryBtn.classList.remove('hidden');
+    }
+  }
+}
+
+async function autoCreateShortLinkForChar(targetChar, { notifyOnSuccess = true } = {}) {
+  if (!targetChar) return null;
+  _isGeneratingShortLink = true;
+  if (currentChar && currentChar.id === targetChar.id) {
+    renderShortLinkUI();
+  }
+  try {
+    const { code, url } = await shareSheetToCloud(targetChar);
+    targetChar.shareCode = code;
+    targetChar.shareUpdatedAt = new Date().toISOString();
+    saveToStorage();
+    if (currentChar && currentChar.id === targetChar.id) {
+      renderShortLinkUI();
+    }
+    if (notifyOnSuccess) {
+      showToast(`Link curto pronto: ${code}`, 'crit', 'Clique na pílula no topo para copiar.');
+    }
+    return { code, url };
+  } catch (err) {
+    console.error('Erro ao gerar link curto automaticamente:', err);
+    showToast('Ficha criada localmente (sem link curto no momento).', 'info');
+    return null;
+  } finally {
+    _isGeneratingShortLink = false;
+    if (currentChar && currentChar.id === targetChar.id) {
+      renderShortLinkUI();
+    }
+  }
+}
+
+function importSingleCharacterData(rawChar, sourceLabel = 'Importada', shareCode = null) {
   if (!rawChar || !rawChar.attributes) {
     throw new Error('Formato de ficha inválido.');
   }
   const imported = JSON.parse(JSON.stringify(rawChar));
   imported.id = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+  if (shareCode) {
+    imported.shareCode = shareCode;
+  }
   characters.push(imported);
   currentChar = imported;
   saveToStorage();
@@ -1372,7 +1475,7 @@ async function loadSharedCode(code, { cleanUrl = false } = {}) {
   try {
     showToast(`Buscando ficha "${code}"...`, 'info');
     const row = await fetchSharedSheet(code);
-    importSingleCharacterData(row.payload, row.character_name || 'Compartilhada');
+    importSingleCharacterData(row.payload, row.character_name || 'Compartilhada', row.code);
     if (cleanUrl) {
       window.history.replaceState({}, document.title, window.location.pathname.startsWith('/s/') ? '/ficha.html' : window.location.pathname);
     }
@@ -1394,72 +1497,147 @@ function setupExportImport() {
   const exportModal = document.getElementById('export-modal');
   const btnExportMenu = document.getElementById('btn-export-menu');
   const btnCloseModal = document.getElementById('btn-close-export-modal');
+  const btnShortLinkPill = document.getElementById('btn-short-link-pill');
   const btnShareCloud = document.getElementById('btn-share-cloud');
-  const shareResultBox = document.getElementById('share-result-box');
+  const btnShareCloudPrimary = document.getElementById('btn-share-cloud-primary');
   const shareLinkOutput = document.getElementById('share-link-output');
   const btnCopyShareLink = document.getElementById('btn-copy-share-link');
   const btnCopyShareCode = document.getElementById('btn-copy-share-code');
   const importCodeInput = document.getElementById('import-code-input');
   const btnImportCode = document.getElementById('btn-import-code');
+  const btnImportFileModal = document.getElementById('btn-import-file-modal');
 
-  let lastGeneratedCode = '';
+  // Menu dropdown secundário (⋯)
+  const btnMoreMenu = document.getElementById('btn-more-menu');
+  const moreDropdown = document.getElementById('header-more-dropdown');
 
-  btnExportMenu.addEventListener('click', () => {
-    exportModal.classList.remove('hidden');
-  });
+  const closeMoreMenu = () => {
+    if (!moreDropdown || !btnMoreMenu) return;
+    moreDropdown.classList.add('hidden');
+    btnMoreMenu.setAttribute('aria-expanded', 'false');
+  };
 
-  btnCloseModal.addEventListener('click', () => {
-    exportModal.classList.add('hidden');
-  });
+  if (btnMoreMenu && moreDropdown) {
+    btnMoreMenu.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const willOpen = moreDropdown.classList.contains('hidden');
+      if (willOpen) {
+        moreDropdown.classList.remove('hidden');
+        btnMoreMenu.setAttribute('aria-expanded', 'true');
+      } else {
+        closeMoreMenu();
+      }
+    });
 
-  exportModal.addEventListener('click', (e) => {
-    if (e.target === exportModal) exportModal.classList.add('hidden');
-  });
+    moreDropdown.querySelectorAll('button.dropdown-item, a.dropdown-item').forEach(el => {
+      el.addEventListener('click', () => closeMoreMenu());
+    });
 
-  // Gerar Link Curto na nuvem (Supabase)
-  if (btnShareCloud) {
-    btnShareCloud.addEventListener('click', async () => {
-      const originalText = btnShareCloud.textContent;
-      btnShareCloud.disabled = true;
-      btnShareCloud.textContent = '⏳ Gerando link...';
-      try {
-        const { code, url } = await shareSheetToCloud(currentChar);
-        lastGeneratedCode = code;
-        shareLinkOutput.value = url;
-        shareResultBox.classList.remove('hidden');
-        showToast(`Link curto criado: ${code}`, 'crit');
-      } catch (err) {
-        console.error('Erro ao compartilhar ficha:', err);
-        showToast(err.message || 'Erro ao gerar link curto.', 'error');
-      } finally {
-        btnShareCloud.disabled = false;
-        btnShareCloud.textContent = originalText;
+    document.addEventListener('click', (e) => {
+      if (!moreDropdown.classList.contains('hidden') && !moreDropdown.contains(e.target) && !btnMoreMenu.contains(e.target)) {
+        closeMoreMenu();
       }
     });
   }
 
+  // Abrir/fechar modal unificado com gestão de foco e Escape
+  const openExportModal = () => {
+    closeMoreMenu();
+    renderShortLinkUI();
+    exportModal.classList.remove('hidden');
+    btnExportMenu.setAttribute('aria-expanded', 'true');
+    setTimeout(() => {
+      const target = currentChar?.shareCode ? btnCopyShareLink : importCodeInput;
+      target?.focus();
+    }, 30);
+  };
+
+  const closeExportModal = () => {
+    if (exportModal.classList.contains('hidden')) return;
+    exportModal.classList.add('hidden');
+    btnExportMenu.setAttribute('aria-expanded', 'false');
+    btnExportMenu.focus();
+  };
+
+  btnExportMenu.addEventListener('click', openExportModal);
+  btnCloseModal.addEventListener('click', closeExportModal);
+
+  exportModal.addEventListener('click', (e) => {
+    if (e.target === exportModal) closeExportModal();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (!exportModal.classList.contains('hidden')) {
+        closeExportModal();
+      } else if (moreDropdown && !moreDropdown.classList.contains('hidden')) {
+        closeMoreMenu();
+        btnMoreMenu?.focus();
+      }
+    }
+  });
+
+  // Pílula de Link Curto no cabeçalho (1 clique copia ou cria)
+  if (btnShortLinkPill) {
+    btnShortLinkPill.addEventListener('click', async () => {
+      if (_isGeneratingShortLink) return;
+      if (currentChar?.shareCode) {
+        const url = buildShareUrl(currentChar.shareCode);
+        await copyTextSafe(url);
+        const textEl = document.getElementById('short-link-pill-text');
+        btnShortLinkPill.classList.add('is-copied');
+        if (textEl) textEl.textContent = 'Copiado!';
+        showToast(`Link copiado: ${currentChar.shareCode}`);
+        setTimeout(() => {
+          btnShortLinkPill.classList.remove('is-copied');
+          renderShortLinkUI();
+        }, 1600);
+      } else {
+        const created = await autoCreateShortLinkForChar(currentChar, { notifyOnSuccess: false });
+        if (created) {
+          await copyTextSafe(created.url);
+          showToast(`Link criado e copiado: ${created.code}`, 'crit');
+        }
+      }
+    });
+  }
+
+  // Handler reutilizável para gerar/atualizar snapshot na nuvem
+  const handleGenerateSnapshot = async (btnEl) => {
+    if (_isGeneratingShortLink) return;
+    const originalText = btnEl.textContent;
+    btnEl.disabled = true;
+    btnEl.textContent = 'Gerando…';
+    const created = await autoCreateShortLinkForChar(currentChar, { notifyOnSuccess: false });
+    btnEl.disabled = false;
+    btnEl.textContent = originalText;
+    if (created) {
+      await copyTextSafe(created.url);
+      showToast(`Novo snapshot salvo e copiado: ${created.code}`, 'crit');
+    }
+  };
+
+  if (btnShareCloud) {
+    btnShareCloud.addEventListener('click', () => handleGenerateSnapshot(btnShareCloud));
+  }
+  if (btnShareCloudPrimary) {
+    btnShareCloudPrimary.addEventListener('click', () => handleGenerateSnapshot(btnShareCloudPrimary));
+  }
+
   if (btnCopyShareLink) {
     btnCopyShareLink.addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(shareLinkOutput.value);
-        showToast('Link curto copiado!');
-      } catch {
-        shareLinkOutput.select();
-        document.execCommand('copy');
-        showToast('Link curto copiado!');
-      }
+      if (!shareLinkOutput.value) return;
+      await copyTextSafe(shareLinkOutput.value);
+      showToast('Link curto copiado!');
     });
   }
 
   if (btnCopyShareCode) {
     btnCopyShareCode.addEventListener('click', async () => {
-      if (!lastGeneratedCode) return;
-      try {
-        await navigator.clipboard.writeText(lastGeneratedCode);
-        showToast(`Código "${lastGeneratedCode}" copiado!`);
-      } catch {
-        showToast(`Código: ${lastGeneratedCode}`, 'info');
-      }
+      const code = currentChar?.shareCode;
+      if (!code) return;
+      await copyTextSafe(code);
+      showToast(`Código "${code}" copiado!`);
     });
   }
 
@@ -1468,6 +1646,7 @@ function setupExportImport() {
       const code = importCodeInput.value.trim().toLowerCase();
       if (!code) {
         showToast('Digite um código curto (ex.: baku7m).', 'error');
+        importCodeInput.focus();
         return;
       }
       btnImportCode.disabled = true;
@@ -1475,7 +1654,7 @@ function setupExportImport() {
       btnImportCode.disabled = false;
       if (ok) {
         importCodeInput.value = '';
-        exportModal.classList.add('hidden');
+        closeExportModal();
       }
     });
 
@@ -1502,12 +1681,14 @@ function setupExportImport() {
     showToast(`Backup de ${characters.length} fichas exportado!`);
   });
 
-  // Trigger do Input de Importação
+  // Trigger do Input de Importação (.json) — tanto do dropdown quanto do modal
   const importFileInput = document.getElementById('import-file-input');
-  document.getElementById('btn-import-trigger').addEventListener('click', () => {
+  const openJsonPicker = () => {
     importFileInput.value = '';
     importFileInput.click();
-  });
+  };
+  document.getElementById('btn-import-trigger')?.addEventListener('click', openJsonPicker);
+  btnImportFileModal?.addEventListener('click', openJsonPicker);
 
   // Processamento do Arquivo Importado
   importFileInput.addEventListener('change', (e) => {

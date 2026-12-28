@@ -12,56 +12,111 @@
 </head>
 <body>
 
-  <!-- Barra Superior -->
+  <!-- Barra Superior (Redesenhada com foco em fluidez e menos cliques) -->
   <header class="app-header">
     <a href="index.html" class="logo-area" style="text-decoration: none; color: inherit;" title="Voltar para a Página Inicial">
-      <div class="logo-icon">🐉</div>
+      <div class="logo-icon" aria-hidden="true">🐉</div>
       <div>
         <div class="logo-title">GRIMÓRIO 5.5e</div>
-        <span class="version-badge">D&D Versão 2024</span>
+        <span class="version-badge">D&D 2024</span>
       </div>
     </a>
 
-    <div class="header-actions">
-      <a href="index.html" class="btn btn-secondary" title="Página Inicial" style="text-decoration: none;">
-        🏠 Início
-      </a>
-      <!-- Seletor de Tema Ajustável -->
-      <div class="theme-select-wrapper">
-        <label for="theme-selector" class="theme-label">TEMA:</label>
-        <select id="theme-selector" class="theme-selector" title="Alternar Design System">
-          <option value="modern">⚔️ Moderno (Grimório)</option>
-          <option value="bg3">👑 Baldur's Gate 3</option>
-        </select>
+    <!-- Zona central: Personagem ativo + Link Curto sempre acessível -->
+    <div class="header-char-zone">
+      <div class="char-select-group">
+        <label for="char-selector" class="sr-only">Selecionar Personagem</label>
+        <select id="char-selector" class="char-selector" title="Selecionar Personagem"></select>
+        <span id="save-status" class="save-status" title="Salvo automaticamente no navegador" aria-live="polite">
+          <span class="save-dot" aria-hidden="true"></span>
+          <span class="save-text">Salvo</span>
+        </span>
       </div>
 
-      <!-- Seletor de Fichas -->
-      <select id="char-selector" class="char-selector" title="Selecionar Personagem"></select>
+      <div class="short-link-pill-group">
+        <button type="button" id="btn-short-link-pill" class="short-link-pill" title="Copiar link curto da ficha">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/>
+            <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>
+          </svg>
+          <span id="short-link-pill-text">Criar link</span>
+        </button>
+      </div>
+    </div>
 
-      <button id="btn-new-char" class="btn btn-secondary" title="Criar Nova Ficha">
-        ➕ Nova Ficha
+    <!-- Zona direita: Ações rápidas + Menu secundário -->
+    <div class="header-actions">
+      <button type="button" id="btn-new-char" class="btn btn-primary btn-header-action" title="Criar nova ficha (gera link curto automaticamente)">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 5v14"/><path d="M5 12h14"/>
+        </svg>
+        <span>Nova Ficha</span>
       </button>
 
-      <button id="btn-duplicate-char" class="btn btn-secondary" title="Duplicar Ficha Atual">
-        📋 Duplicar
+      <button type="button" id="btn-export-menu" class="btn btn-secondary btn-header-action" title="Compartilhar link, importar ou exportar JSON" aria-haspopup="dialog" aria-expanded="false" aria-controls="export-modal">
+        <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="m16 3 4 4-4 4"/><path d="M20 7H4"/><path d="m8 21-4-4 4-4"/><path d="M4 17h16"/>
+        </svg>
+        <span>Compartilhar / JSON</span>
       </button>
 
-      <button id="btn-export-menu" class="btn btn-secondary" title="Exportar Ficha ou Backup">
-        💾 Exportar
-      </button>
-
-      <button id="btn-import-trigger" class="btn btn-secondary" title="Importar Ficha JSON">
-        📥 Importar
-      </button>
       <input type="file" id="import-file-input" accept=".json" style="display: none;">
 
-      <button id="btn-delete-char" class="btn btn-danger btn-icon" title="Excluir Ficha Atual">
-        🗑️
-      </button>
+      <!-- Menu de ações secundárias (evita poluição visual e exclusão acidental) -->
+      <div class="header-menu-wrapper">
+        <button type="button" id="btn-more-menu" class="btn btn-secondary btn-icon btn-header-more" title="Mais opções" aria-label="Mais opções" aria-haspopup="menu" aria-expanded="false" aria-controls="header-more-dropdown">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/>
+          </svg>
+        </button>
 
-      <span id="save-status" class="save-status">
-        ✓ Salvo localmente
-      </span>
+        <div id="header-more-dropdown" class="header-dropdown hidden" role="menu" aria-label="Mais opções da ficha">
+          <button type="button" id="btn-duplicate-char" class="dropdown-item" role="menuitem">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+            </svg>
+            <span>Duplicar ficha atual</span>
+          </button>
+
+          <button type="button" id="btn-import-trigger" class="dropdown-item" role="menuitem">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+            </svg>
+            <span>Importar arquivo .json</span>
+          </button>
+
+          <div class="dropdown-divider"></div>
+
+          <div class="dropdown-theme-row">
+            <label for="theme-selector" class="dropdown-theme-label">
+              <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/><circle cx="8.5" cy="7.5" r=".5" fill="currentColor"/><circle cx="6.5" cy="12.5" r=".5" fill="currentColor"/><path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.555-2.503 5.555-5.554C21.965 6.012 17.461 2 12 2z"/>
+              </svg>
+              <span>Tema</span>
+            </label>
+            <select id="theme-selector" class="theme-selector dropdown-theme-select" title="Alternar Design System">
+              <option value="modern">Moderno</option>
+              <option value="bg3">Baldur's Gate 3</option>
+            </select>
+          </div>
+
+          <a href="index.html" class="dropdown-item" role="menuitem">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+            </svg>
+            <span>Página inicial</span>
+          </a>
+
+          <div class="dropdown-divider"></div>
+
+          <button type="button" id="btn-delete-char" class="dropdown-item dropdown-item-danger" role="menuitem">
+            <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+            </svg>
+            <span>Excluir ficha atual</span>
+          </button>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -519,63 +574,80 @@
     <button class="dice-btn" data-die="100">d100</button>
   </aside>
 
-  <!-- Modal de Exportação / Compartilhamento -->
-  <div id="export-modal" class="modal-backdrop hidden">
-    <div class="modal-card">
+  <!-- Modal Unificado: Compartilhar Link Curto / Importar / Exportar JSON -->
+  <div id="export-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="export-modal-title">
+    <div class="modal-card modal-transfer">
       <div class="card-header">
-        <span class="card-title">💾 Compartilhar / Exportar Ficha</span>
-        <button id="btn-close-export-modal" class="btn btn-secondary btn-icon">✕</button>
+        <span id="export-modal-title" class="card-title">Compartilhar, Importar &amp; Backup</span>
+        <button type="button" id="btn-close-export-modal" class="btn btn-secondary btn-icon" aria-label="Fechar modal">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M18 6 6 18"/><path d="m6 6 12 12"/>
+          </svg>
+        </button>
       </div>
 
-      <!-- Compartilhar via Link Curto (Supabase) -->
-      <div style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.12));">
-        <p style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">
-          🔗 Compartilhar via Link Curto
+      <!-- 1. Link Curto da Ficha Atual -->
+      <section class="transfer-section">
+        <div class="transfer-section-head">
+          <h3 class="transfer-section-title">Link curto da ficha</h3>
+          <span id="share-status-badge" class="share-badge share-badge-empty">Sem link ainda</span>
+        </div>
+        <p class="transfer-section-desc">
+          Cada nova ficha já ganha um código curto automaticamente. Use o botão abaixo para copiar ou gerar um novo snapshot atualizado.
         </p>
-        <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
-          Gere um link curto e fácil de digitar (ex.: <code>baku7m</code>) com uma cópia da ficha atual salva na nuvem.
-        </p>
-        <button id="btn-share-cloud" class="btn btn-primary" style="width: 100%; justify-content: center; padding: 10px;">
-          ☁️ Gerar Link Curto
-        </button>
-        <div id="share-result-box" class="hidden" style="margin-top: 10px; display: flex; flex-direction: column; gap: 8px;">
-          <input type="text" id="share-link-output" class="input-field" readonly style="font-family: monospace; font-size: 13px; text-align: center;">
-          <div style="display: flex; gap: 8px;">
-            <button id="btn-copy-share-link" class="btn btn-secondary" style="flex: 1; justify-content: center; font-size: 12px;">
-              📋 Copiar Link
+
+        <div id="share-result-box" class="share-result-box hidden">
+          <div class="share-link-row">
+            <input type="text" id="share-link-output" class="input-field share-link-input" readonly aria-label="URL curta da ficha">
+            <button type="button" id="btn-copy-share-link" class="btn btn-primary">
+              Copiar Link
             </button>
-            <button id="btn-copy-share-code" class="btn btn-secondary" style="flex: 1; justify-content: center; font-size: 12px;">
-              🔤 Copiar Código
+          </div>
+          <div class="share-sub-actions">
+            <button type="button" id="btn-copy-share-code" class="btn btn-secondary btn-sm">
+              Copiar código (<span id="share-code-display">---</span>)
+            </button>
+            <button type="button" id="btn-share-cloud" class="btn btn-secondary btn-sm">
+              Gerar novo snapshot
             </button>
           </div>
         </div>
-      </div>
 
-      <!-- Abrir Ficha por Código -->
-      <div style="margin-bottom: 18px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color, rgba(255,255,255,0.12));">
-        <p style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">
-          🔎 Importar por Código Curto
-        </p>
-        <div style="display: flex; gap: 8px;">
-          <input type="text" id="import-code-input" class="input-field" placeholder="Ex.: baku7m" maxlength="12" style="flex: 1; font-family: monospace; text-transform: lowercase;">
-          <button id="btn-import-code" class="btn btn-secondary">
-            Carregar
+        <button type="button" id="btn-share-cloud-primary" class="btn btn-primary transfer-full-btn">
+          Gerar Link Curto Agora
+        </button>
+      </section>
+
+      <!-- 2. Importar Rápido (Código ou JSON em 1 lugar) -->
+      <section class="transfer-section">
+        <h3 class="transfer-section-title">Importar ficha</h3>
+        <div class="import-code-row">
+          <label for="import-code-input" class="sr-only">Código curto da ficha</label>
+          <input type="text" id="import-code-input" class="input-field share-code-input" placeholder="Cole o código (ex.: baku7m)" maxlength="12" autocomplete="off">
+          <button type="button" id="btn-import-code" class="btn btn-secondary">
+            Abrir
           </button>
         </div>
-      </div>
+        <button type="button" id="btn-import-file-modal" class="btn btn-secondary transfer-full-btn" style="margin-top: 8px;">
+          <svg class="ui-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/>
+          </svg>
+          Selecionar arquivo .json
+        </button>
+      </section>
 
-      <p style="font-size: 12px; color: var(--text-muted); margin-bottom: 10px;">
-        Ou baixe os arquivos JSON localmente:
-      </p>
-      
-      <div style="display: flex; flex-direction: column; gap: 10px;">
-        <button id="btn-export-current" class="btn btn-secondary" style="justify-content: center; padding: 10px;">
-          📄 Baixar Ficha Atual (.json)
-        </button>
-        <button id="btn-export-all" class="btn btn-secondary" style="justify-content: center; padding: 10px;">
-          📦 Baixar Todas as Fichas (Backup Completo .json)
-        </button>
-      </div>
+      <!-- 3. Exportar Backup Local -->
+      <section class="transfer-section transfer-section-last">
+        <h3 class="transfer-section-title">Exportar backup (.json)</h3>
+        <div class="export-grid">
+          <button type="button" id="btn-export-current" class="btn btn-secondary">
+            Ficha atual
+          </button>
+          <button type="button" id="btn-export-all" class="btn btn-secondary">
+            Todas as fichas
+          </button>
+        </div>
+      </section>
     </div>
   </div>
 
