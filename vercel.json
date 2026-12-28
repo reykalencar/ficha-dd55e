@@ -13,10 +13,11 @@
       "function": "api/keepalive"
     }
   },
-  "rewrites": [
+  "redirects": [
     {
       "source": "/s/:code([a-z0-9]{4,12})",
-      "destination": "/ficha.html?s=:code"
+      "destination": "/ficha.html?s=:code",
+      "permanent": false
     }
   ]
 }
