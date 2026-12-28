@@ -96,7 +96,7 @@ export async function fetchSharedSheet(rawCode) {
   }
 
   const res = await fetch(
-    `${SUPABASE_URL}/rest/v1/shared_sheets?code=eq.${encodeURIComponent(code)}&select=code,character_name,payload,created_at`,
+    `${SUPABASE_URL}/rest/v1/shared_sheets?code=eq.${encodeURIComponent(code)}&select=code,character_name,payload,created_at,updated_at`,
     {
       method: 'GET',
       headers: getHeaders({ Accept: 'application/json' }),
@@ -111,6 +111,45 @@ export async function fetchSharedSheet(rawCode) {
   const rows = await res.json();
   if (!rows || rows.length === 0) {
     throw new Error(`Nenhuma ficha encontrada com o código "${code}".`);
+  }
+
+  return rows[0];
+}
+
+/**
+ * Atualiza uma ficha já existente no Supabase pelo código curto (sincronização entre dispositivos).
+ */
+export async function updateSharedSheet(rawCode, character) {
+  const code = String(rawCode || '').trim().toLowerCase();
+  if (!/^[a-z0-9]{4,12}$/.test(code)) {
+    throw new Error('Código inválido para atualização.');
+  }
+
+  const cleanPayload = JSON.parse(JSON.stringify(character));
+  const charName = (cleanPayload.name || 'Sem Nome').slice(0, 120);
+  const nowIso = new Date().toISOString();
+
+  const res = await fetch(
+    `${SUPABASE_URL}/rest/v1/shared_sheets?code=eq.${encodeURIComponent(code)}&select=code,updated_at`,
+    {
+      method: 'PATCH',
+      headers: getHeaders({ Prefer: 'return=representation' }),
+      body: JSON.stringify({
+        character_name: charName,
+        payload: cleanPayload,
+        updated_at: nowIso,
+      }),
+    }
+  );
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Erro ao sincronizar ficha (${res.status}): ${errText}`);
+  }
+
+  const rows = await res.json();
+  if (!rows || rows.length === 0) {
+    throw new Error(`Código "${code}" não encontrado na nuvem.`);
   }
 
   return rows[0];

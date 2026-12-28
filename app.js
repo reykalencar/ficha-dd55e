@@ -1,5 +1,5 @@
 import { SKILLS_CONFIG, WEAPON_MASTERIES, SPELL_LEVELS, createNewCharacter } from './data-defaults.js';
-import { shareSheetToCloud, fetchSharedSheet, buildShareUrl } from './supabase-config.js';
+import { shareSheetToCloud, fetchSharedSheet, updateSharedSheet, buildShareUrl } from './supabase-config.js';
 
 const STORAGE_KEY = 'dd5e_characters_v2024';
 const ACTIVE_CHAR_KEY = 'dd5e_active_id';
@@ -76,7 +76,7 @@ function loadFromStorage() {
   currentChar = characters.find(c => c.id === activeId) || characters[0];
 }
 
-function saveToStorage() {
+function saveToStorage({ syncCloud = true } = {}) {
   try {
     if (currentChar) {
       currentChar.updatedAt = new Date().toISOString();
@@ -91,23 +91,112 @@ function saveToStorage() {
     if (currentChar) {
       localStorage.setItem(ACTIVE_CHAR_KEY, currentChar.id);
     }
-    flashSaveStatus();
+    if (syncCloud && currentChar?.shareCode) {
+      scheduleCloudSync(currentChar);
+    } else {
+      flashSaveStatus(currentChar?.shareCode ? 'synced' : 'local');
+    }
   } catch (err) {
     console.error('Erro ao salvar no localStorage:', err);
     showToast('Erro ao salvar no navegador', 'error');
   }
 }
 
-function flashSaveStatus() {
+function flashSaveStatus(mode = 'local') {
   const statusEl = document.getElementById('save-status');
-  if (statusEl) {
-    const textEl = statusEl.querySelector('.save-text');
-    if (textEl) textEl.textContent = 'Salvo';
+  if (!statusEl) return;
+  const textEl = statusEl.querySelector('.save-text');
+
+  statusEl.classList.remove('is-syncing', 'is-error');
+  if (mode === 'syncing') {
+    statusEl.classList.add('is-syncing');
+    if (textEl) textEl.textContent = 'Sincronizando…';
+    statusEl.title = 'Salvando alterações na nuvem...';
     statusEl.style.opacity = '1';
-    clearTimeout(window._saveTimer);
-    window._saveTimer = setTimeout(() => {
-      statusEl.style.opacity = '0.7';
-    }, 1800);
+    return;
+  }
+  if (mode === 'error') {
+    statusEl.classList.add('is-error');
+    if (textEl) textEl.textContent = 'Só local';
+    statusEl.title = 'Salvo localmente (não foi possível sincronizar agora)';
+    statusEl.style.opacity = '1';
+    return;
+  }
+  if (mode === 'synced') {
+    if (textEl) textEl.textContent = 'Sincronizado';
+    statusEl.title = 'Salvo localmente e na nuvem';
+  } else {
+    if (textEl) textEl.textContent = 'Salvo';
+    statusEl.title = 'Salvo automaticamente no navegador';
+  }
+  statusEl.style.opacity = '1';
+  clearTimeout(window._saveTimer);
+  window._saveTimer = setTimeout(() => {
+    statusEl.style.opacity = '0.7';
+  }, 1800);
+}
+
+let _cloudSyncTimer = null;
+let _pendingSyncChar = null;
+let _isPullingFromCloud = false;
+
+function scheduleCloudSync(targetChar) {
+  if (!targetChar || !targetChar.shareCode) return;
+  _pendingSyncChar = targetChar;
+  flashSaveStatus('syncing');
+  clearTimeout(_cloudSyncTimer);
+  _cloudSyncTimer = setTimeout(() => {
+    flushCloudSync();
+  }, 1000);
+}
+
+async function flushCloudSync() {
+  const charToSync = _pendingSyncChar;
+  if (!charToSync || !charToSync.shareCode) return;
+  _pendingSyncChar = null;
+
+  try {
+    const updated = await updateSharedSheet(charToSync.shareCode, charToSync);
+    charToSync.shareUpdatedAt = updated.updated_at || new Date().toISOString();
+    saveToStorage({ syncCloud: false });
+    if (currentChar && currentChar.id === charToSync.id) {
+      flashSaveStatus('synced');
+    }
+  } catch (err) {
+    console.error('Erro ao sincronizar com Supabase:', err);
+    if (currentChar && currentChar.id === charToSync.id) {
+      flashSaveStatus('error');
+    }
+  }
+}
+
+async function pullLatestFromCloudIfNewer(targetChar, { notify = false } = {}) {
+  if (!targetChar || !targetChar.shareCode || _pendingSyncChar || _isPullingFromCloud) return;
+  _isPullingFromCloud = true;
+  try {
+    const remote = await fetchSharedSheet(targetChar.shareCode);
+    const remoteTime = new Date(remote.updated_at || remote.created_at || 0).getTime();
+    const localTime = new Date(targetChar.shareUpdatedAt || targetChar.updatedAt || 0).getTime();
+    if (remote.payload && remoteTime > localTime + 500) {
+      const merged = JSON.parse(JSON.stringify(remote.payload));
+      merged.id = targetChar.id;
+      merged.shareCode = remote.code;
+      merged.shareUpdatedAt = remote.updated_at || remote.created_at;
+      const idx = characters.findIndex(c => c.id === targetChar.id);
+      if (idx !== -1) characters[idx] = merged;
+      if (currentChar && currentChar.id === targetChar.id) {
+        currentChar = merged;
+        saveToStorage({ syncCloud: false });
+        renderAll();
+        if (notify) {
+          showToast(`Ficha "${merged.name || remote.code}" atualizada da nuvem!`, 'info');
+        }
+      }
+    }
+  } catch (err) {
+    console.warn('Não foi possível verificar atualização na nuvem:', err?.message || err);
+  } finally {
+    _isPullingFromCloud = false;
   }
 }
 
@@ -734,9 +823,12 @@ function setupEventListeners() {
     const target = characters.find(c => c.id === e.target.value);
     if (target) {
       currentChar = target;
-      saveToStorage();
+      saveToStorage({ syncCloud: false });
       renderAll();
       showToast(`Personagem alterado: ${currentChar.name}`);
+      if (currentChar.shareCode) {
+        pullLatestFromCloudIfNewer(currentChar, { notify: true });
+      }
     }
   });
 
@@ -745,7 +837,7 @@ function setupEventListeners() {
     const newChar = createNewCharacter();
     characters.push(newChar);
     currentChar = newChar;
-    saveToStorage();
+    saveToStorage({ syncCloud: false });
     renderAll();
     showToast('Nova ficha criada! Gerando link curto...', 'info');
     autoCreateShortLinkForChar(newChar);
@@ -760,7 +852,7 @@ function setupEventListeners() {
     delete duplicated.shareUpdatedAt;
     characters.push(duplicated);
     currentChar = duplicated;
-    saveToStorage();
+    saveToStorage({ syncCloud: false });
     renderAll();
     showToast(`Ficha duplicada como "${duplicated.name}"! Gerando link curto...`, 'info');
     autoCreateShortLinkForChar(duplicated);
@@ -1424,7 +1516,7 @@ async function autoCreateShortLinkForChar(targetChar, { notifyOnSuccess = true }
     const { code, url } = await shareSheetToCloud(targetChar);
     targetChar.shareCode = code;
     targetChar.shareUpdatedAt = new Date().toISOString();
-    saveToStorage();
+    saveToStorage({ syncCloud: false });
     if (currentChar && currentChar.id === targetChar.id) {
       renderShortLinkUI();
     }
@@ -1444,18 +1536,33 @@ async function autoCreateShortLinkForChar(targetChar, { notifyOnSuccess = true }
   }
 }
 
-function importSingleCharacterData(rawChar, sourceLabel = 'Importada', shareCode = null) {
+function importSingleCharacterData(rawChar, sourceLabel = 'Importada', shareCode = null, shareUpdatedAt = null) {
   if (!rawChar || !rawChar.attributes) {
     throw new Error('Formato de ficha inválido.');
   }
   const imported = JSON.parse(JSON.stringify(rawChar));
+  const existingIdx = shareCode ? characters.findIndex(c => c.shareCode === shareCode) : -1;
+
+  if (existingIdx !== -1) {
+    imported.id = characters[existingIdx].id;
+    imported.shareCode = shareCode;
+    if (shareUpdatedAt) imported.shareUpdatedAt = shareUpdatedAt;
+    characters[existingIdx] = imported;
+    currentChar = imported;
+    saveToStorage({ syncCloud: false });
+    renderAll();
+    showToast(`Ficha "${imported.name || sourceLabel}" sincronizada (${shareCode})!`, 'crit');
+    return;
+  }
+
   imported.id = 'char_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
   if (shareCode) {
     imported.shareCode = shareCode;
+    if (shareUpdatedAt) imported.shareUpdatedAt = shareUpdatedAt;
   }
   characters.push(imported);
   currentChar = imported;
-  saveToStorage();
+  saveToStorage({ syncCloud: false });
   renderAll();
   showToast(`Ficha "${imported.name || sourceLabel}" carregada com sucesso!`, 'crit');
 }
@@ -1475,7 +1582,12 @@ async function loadSharedCode(code, { cleanUrl = false } = {}) {
   try {
     showToast(`Buscando ficha "${code}"...`, 'info');
     const row = await fetchSharedSheet(code);
-    importSingleCharacterData(row.payload, row.character_name || 'Compartilhada', row.code);
+    importSingleCharacterData(
+      row.payload,
+      row.character_name || 'Compartilhada',
+      row.code,
+      row.updated_at || row.created_at || null
+    );
     if (cleanUrl) {
       window.history.replaceState({}, document.title, window.location.pathname.startsWith('/s/') ? '/ficha.html' : window.location.pathname);
     }
@@ -1489,9 +1601,20 @@ async function loadSharedCode(code, { cleanUrl = false } = {}) {
 
 async function checkSharedCodeInUrl() {
   const code = getSharedCodeFromUrl();
-  if (!code) return;
-  await loadSharedCode(code, { cleanUrl: true });
+  if (code) {
+    await loadSharedCode(code, { cleanUrl: true });
+    return;
+  }
+  if (currentChar?.shareCode) {
+    await pullLatestFromCloudIfNewer(currentChar, { notify: true });
+  }
 }
+
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && currentChar?.shareCode) {
+    pullLatestFromCloudIfNewer(currentChar, { notify: true });
+  }
+});
 
 function setupExportImport() {
   const exportModal = document.getElementById('export-modal');

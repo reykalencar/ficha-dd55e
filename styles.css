@@ -1639,3 +1639,19 @@ body.theme-bg3 .dropdown-item:hover {
     transition: none !important;
   }
 }
+
+/* Estados visuais de sincronização na nuvem */
+.save-status.is-syncing {
+  color: var(--gold-primary);
+}
+.save-status.is-syncing .save-dot {
+  background: var(--gold-primary);
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.8);
+}
+.save-status.is-error {
+  color: #f87171;
+}
+.save-status.is-error .save-dot {
+  background: #ef4444;
+  box-shadow: 0 0 6px rgba(239, 68, 68, 0.7);
+}
